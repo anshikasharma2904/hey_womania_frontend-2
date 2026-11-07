@@ -283,14 +283,21 @@ export const createOrder = async (req: Request, res: Response) => {
         await ledgerEntry.save({ session });
       }
 
-      // Promo Code Validation: WELCOME100 (₹100 flat off for first-time orders)
-      const rawCouponCode = String(req.body.couponCode || "").trim().toUpperCase();
+      // Promo Code Validation (Supports stacking: e.g. WELCOME100 and SHE10 together)
+      const rawCouponInput = req.body.couponCodes || req.body.couponCode || "";
+      let inputCodes: string[] = [];
+      if (Array.isArray(rawCouponInput)) {
+        inputCodes = rawCouponInput.map(c => String(c).trim().toUpperCase());
+      } else if (typeof rawCouponInput === "string") {
+        inputCodes = rawCouponInput.split(/[,+&|]/).map(c => c.trim().toUpperCase());
+      }
+      const cleanCodes = inputCodes.map(c => c.replace(/[^A-Z0-9]/g, "")).filter(Boolean);
+      const hasCode = (code: string) => cleanCodes.includes(code);
+
       let couponDiscount = 0;
-      let couponCode = "";
+      const appliedCodesList: string[] = [];
 
-      const cleanCouponReq = rawCouponCode.replace(/[^A-Z0-9]/g, "");
-
-      if (cleanCouponReq === "WELCOME100") {
+      if (hasCode("WELCOME100")) {
         let isFirstTimeCustomer = true;
         const recipientPhone = String(address?.phone || "").trim().replace(/[^0-9]/g, "");
         const normalizedPhone = recipientPhone.length > 10 ? recipientPhone.slice(-10) : recipientPhone;
@@ -326,25 +333,30 @@ export const createOrder = async (req: Request, res: Response) => {
         }
 
         if (isFirstTimeCustomer) {
-          couponCode = "WELCOME100";
-          couponDiscount = Math.min(100, subtotal);
+          const welcomeDisc = Math.min(100, Math.max(0, subtotal - couponDiscount));
+          if (welcomeDisc > 0) {
+            appliedCodesList.push("WELCOME100");
+            couponDiscount += welcomeDisc;
 
-          // Deduct the 100 Rs promo from the shopping wallet (wipe welcome bonus)
-          if (userId !== "guest-user") {
-            await User.findOneAndUpdate(
-              { id: userId },
-              { $inc: { "partnerProfile.walletBalance": -couponDiscount } },
-              { session }
-            );
-            // Ensure wallet balance doesn't drop below 0
-            await User.findOneAndUpdate(
-              { id: userId, "partnerProfile.walletBalance": { $lt: 0 } },
-              { $set: { "partnerProfile.walletBalance": 0 } },
-              { session }
-            );
+            // Deduct the 100 Rs promo from the shopping wallet (wipe welcome bonus)
+            if (userId !== "guest-user") {
+              await User.findOneAndUpdate(
+                { id: userId },
+                { $inc: { "partnerProfile.walletBalance": -welcomeDisc } },
+                { session }
+              );
+              // Ensure wallet balance doesn't drop below 0
+              await User.findOneAndUpdate(
+                { id: userId, "partnerProfile.walletBalance": { $lt: 0 } },
+                { $set: { "partnerProfile.walletBalance": 0 } },
+                { session }
+              );
+            }
           }
         }
-      } else if (cleanCouponReq === "DIWALI10") {
+      }
+
+      if (hasCode("DIWALI10")) {
         const recipientPhone = String(address?.phone || "").trim().replace(/[^0-9]/g, "");
         const normalizedPhone = recipientPhone.length > 10 ? recipientPhone.slice(-10) : recipientPhone;
 
@@ -378,20 +390,32 @@ export const createOrder = async (req: Request, res: Response) => {
 
           if (completedOrders.length > 0) {
             const alreadyUsed = completedOrders.some((o: any) =>
-              String(o.couponCode || "").replace(/[^A-Z0-9]/g, "").toUpperCase() === "DIWALI10"
+              String(o.couponCode || "").toUpperCase().includes("DIWALI10")
             );
 
             if (!alreadyUsed) {
               const firstOrder = completedOrders[0];
               const firstOrderTotal = parseFloat(String(firstOrder.total || "0").replace(/[^0-9.]/g, "")) || 0;
               const diwaliDeduction = Math.max(1, Math.round(firstOrderTotal * 0.10));
-
-              couponCode = "DIWALI10";
-              couponDiscount = Math.min(diwaliDeduction, subtotal);
+              const diwaliDisc = Math.min(diwaliDeduction, Math.max(0, subtotal - couponDiscount));
+              if (diwaliDisc > 0) {
+                appliedCodesList.push("DIWALI10");
+                couponDiscount += diwaliDisc;
+              }
             }
           }
         }
       }
+
+      if (hasCode("SHE10")) {
+        const she10Disc = Math.min(Math.round(subtotal * 0.10), Math.max(0, subtotal - couponDiscount));
+        if (she10Disc > 0) {
+          appliedCodesList.push("SHE10");
+          couponDiscount += she10Disc;
+        }
+      }
+
+      const couponCode = appliedCodesList.join(", ");
 
       const secureTotalAmount = Math.max(0, subtotal + deliveryFee - walletDiscount - networkWalletDiscount - couponDiscount);
       const secureTotalString = `₹${secureTotalAmount.toLocaleString("en-IN")}`;
@@ -727,8 +751,23 @@ export const checkPromoEligibility = async (req: Request, res: Response) => {
 
     const cleanCoupon = rawCoupon.replace(/[^A-Z0-9]/g, "");
 
-    if (cleanCoupon !== "WELCOME100" && cleanCoupon !== "DIWALI10") {
+    if (cleanCoupon !== "WELCOME100" && cleanCoupon !== "DIWALI10" && cleanCoupon !== "SHE10") {
       return res.status(400).json({ eligible: false, message: "Invalid promo code." });
+    }
+
+    // SHE10 handling (All users, all orders: 10% off)
+    if (cleanCoupon === "SHE10") {
+      const subtotalParam = parseFloat(String(req.query.subtotal || req.body.subtotal || "0")) || 0;
+      const discount = subtotalParam > 0 ? Math.min(Math.round(subtotalParam * 0.10), subtotalParam) : 0;
+      return res.json({
+        eligible: true,
+        code: "SHE10",
+        discountPercent: 10,
+        discount,
+        message: discount > 0
+          ? `Coupon She10 applied successfully! 10% off (₹${discount.toLocaleString("en-IN")} saved).`
+          : "Coupon She10 applied successfully! 10% off your order."
+      });
     }
 
     const normalizedPhone = phone.length > 10 ? phone.slice(-10) : phone;

@@ -161,6 +161,8 @@ export const createRazorpayOrder = async (req: Request, res: Response) => {
           }
         }
       }
+    } else if (cleanCouponPayment === "SHE10") {
+      couponDiscount = Math.min(Math.round(subtotal * 0.10), subtotal);
     }
 
     let amount = Math.max(0, subtotal + deliveryFee - walletDiscount - networkWalletDiscount - couponDiscount);

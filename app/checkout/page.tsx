@@ -396,7 +396,9 @@ export default function CheckoutPage() {
   const walletDiscount = (isPhoneValid && isEligibleForWelcome && useWallet) ? Math.floor(Math.min(walletBalance, subtotal * 0.05)) : 0;
   
   let couponDiscount = 0;
-  if (isPhoneValid) {
+  if (appliedCoupon === "SHE10") {
+    couponDiscount = Math.min(Math.round(subtotal * 0.10), subtotal);
+  } else if (isPhoneValid) {
     if (appliedCoupon === "WELCOME100" && isEligibleForWelcome) {
       couponDiscount = Math.min(100, subtotal);
     } else if (appliedCoupon === "DIWALI10" && isEligibleForDiwali) {
@@ -435,14 +437,34 @@ export default function CheckoutPage() {
       return;
     }
 
-    // Normalize code (e.g., "DIWALI 10%" or "DIWALI10%" -> "DIWALI10")
+    // Normalize code (e.g., "DIWALI 10%" or "DIWALI10%" -> "DIWALI10", "SHE 10" or "She10" -> "SHE10")
     const cleanCode = code.replace(/[^A-Z0-9]/g, "");
     if (cleanCode === "DIWALI10" || code.includes("DIWALI")) {
       code = "DIWALI10";
+    } else if (cleanCode === "SHE10" || code.includes("SHE10")) {
+      code = "SHE10";
     }
 
-    if (code !== "WELCOME100" && code !== "DIWALI10") {
+    if (code !== "WELCOME100" && code !== "DIWALI10" && code !== "SHE10") {
       setPromoStatusMsg({ text: "Invalid promo code.", isError: true });
+      return;
+    }
+
+    // SHE10 is valid for all users on all orders (10% off)
+    if (code === "SHE10") {
+      const discountVal = Math.min(Math.round(subtotal * 0.10), subtotal);
+      setAppliedCoupon("SHE10");
+      setPromoInput("SHE10");
+      setPromoStatusMsg({
+        text: `She10 applied! 10% discount (₹${discountVal.toLocaleString("en-IN")}) applied to order.`,
+        isError: false
+      });
+      localStorage.setItem("hey_womania_promo", JSON.stringify({ code: "SHE10", discount: discountVal }));
+
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const normalized = activePhone.length > 10 ? activePhone.slice(-10) : activePhone;
+      fetch(`${baseUrl}/api/orders/promo-eligibility?code=SHE10&subtotal=${subtotal}&phone=${normalized}`)
+        .catch(() => {});
       return;
     }
 
@@ -575,7 +597,7 @@ export default function CheckoutPage() {
       useWallet,
       useNetworkWallet,
       deliveryFee: shippingAmount,
-      couponCode: couponDiscount > 0 ? (appliedCoupon || "WELCOME100") : "",
+      couponCode: couponDiscount > 0 ? appliedCoupon : "",
       couponDiscount,
       total: `₹${grandTotal.toLocaleString("en-IN")}`,
       items: cartItems.map(item => ({
@@ -974,6 +996,33 @@ export default function CheckoutPage() {
                   </div>
 
                   {/* Available Offer shown ON TOP for instant 1-tap apply */}
+                  {/* She10 Offer - 10% OFF for all users on all orders */}
+                  {appliedCoupon !== "SHE10" && (
+                    <div className="mb-2.5 rounded-xl border border-dashed border-[#9c4049]/50 bg-gradient-to-r from-[#fff6f6] to-[#fffbfa] p-2.5 shadow-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#9c4049]/10 text-xs">✨</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-xs font-bold text-[#9c4049] tracking-wide">She10</p>
+                              <span className="bg-[#9c4049]/10 text-[#9c4049] text-[10px] font-bold px-1.5 py-0.5 rounded">10% OFF</span>
+                            </div>
+                            <p className="text-[11px] text-[#6d655d] leading-tight truncate">
+                              Flat 10% OFF on all orders {subtotal > 0 && `(Save ₹${Math.round(subtotal * 0.10).toLocaleString("en-IN")})`}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyCheckoutPromo("SHE10")}
+                          className="shrink-0 rounded-lg bg-[#9c4049] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-[#85343d] transition-all cursor-pointer"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {isEligibleForWelcome && appliedCoupon !== "WELCOME100" && (
                     <div className="mb-2.5 rounded-xl border border-dashed border-[#9c4049]/50 bg-gradient-to-r from-[#fff6f6] to-[#fffbfa] p-2.5 shadow-xs">
                       <div className="flex items-center justify-between gap-2">
