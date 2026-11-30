@@ -10,6 +10,8 @@ import { WishbagProvider } from "@/contexts/WishbagContext";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { CustomAnalyticsTracker } from "@/components/CustomAnalyticsTracker";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { NavigationStackGuard } from "@/components/NavigationStackGuard";
+import { Suspense } from "react";
 
 const libreCaslon = Libre_Caslon_Text({
   subsets: ["latin"],
@@ -122,6 +124,9 @@ export default function RootLayout({
             <GlobalStoreWidgets />
             <MobileBottomNav />
             <ServiceWorkerRegister />
+            <Suspense fallback={null}>
+              <NavigationStackGuard />
+            </Suspense>
           </SmoothScrollProvider>
         </WishbagProvider>
       </body>

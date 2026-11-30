@@ -234,13 +234,22 @@ export default function LoginPage() {
               </Link>
 
               <div className="flex items-center justify-between py-1 text-xs uppercase tracking-[0.16em] text-[#48473d]">
-                <Link
-                  href="/"
-                  className="flex items-center gap-1.5 transition-colors hover:text-[#5f5d3e]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined" && window.__hwGoBack) {
+                      window.__hwGoBack();
+                    } else if (typeof window !== "undefined" && window.history.length > 1) {
+                      window.history.back();
+                    } else {
+                      window.location.href = "/";
+                    }
+                  }}
+                  className="flex items-center gap-1.5 transition-colors hover:text-[#5f5d3e] cursor-pointer"
                 >
                   <MdArrowBack aria-hidden="true" className="inline-block shrink-0 align-middle text-sm" />
-                  Back to Home
-                </Link>
+                  Back
+                </button>
 
                 <Link
                   href="/account/orders"
