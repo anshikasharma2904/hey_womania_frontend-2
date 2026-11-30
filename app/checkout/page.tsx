@@ -83,6 +83,8 @@ export default function CheckoutPage() {
   const [useNetworkWallet, setUseNetworkWallet] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [hasPastOrders, setHasPastOrders] = useState<boolean>(false);
+  const [isVipMember, setIsVipMember] = useState<boolean>(false);
+  const [vipExpiresAt, setVipExpiresAt] = useState<string>("");
   const [appliedCoupon, setAppliedCoupon] = useState<string>("");
   const [promoInput, setPromoInput] = useState<string>("");
   const [promoStatusMsg, setPromoStatusMsg] = useState<{ text: string; isError: boolean } | null>(null);
@@ -218,6 +220,15 @@ export default function CheckoutPage() {
           }
           if (data.user.partnerProfile?.networkWalletBalance) {
             setNetworkWalletBalance(data.user.partnerProfile.networkWalletBalance);
+          }
+          const vip = data.user.vipMembership;
+          const vipActive = Boolean(
+            data.user.vipStatus?.isActive ||
+            (vip?.isActive && vip?.expiresAt && new Date(vip.expiresAt) > new Date())
+          );
+          if (vipActive) {
+            setIsVipMember(true);
+            setVipExpiresAt(vip?.expiresAt || data.user.vipStatus?.vipMembership?.expiresAt || "");
           }
           if (data.user.addresses && data.user.addresses.length > 0) {
             setSavedAddresses(data.user.addresses);
@@ -383,10 +394,30 @@ export default function CheckoutPage() {
           }
         })
         .catch(() => {});
+
+      // 3. Check VIP Membership eligibility by phone (works even if guest is not logged in)
+      if (isLoggedIn === false) {
+        fetch(`${baseUrl}/api/orders/vip-eligibility?phone=${normalized}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.isActive) {
+              setIsVipMember(true);
+              setVipExpiresAt(data.expiresAt || "");
+            } else {
+              setIsVipMember(false);
+              setVipExpiresAt("");
+            }
+          })
+          .catch(() => {});
+      }
     } else {
       setDiwaliEligibility(null);
+      if (isLoggedIn === false) {
+        setIsVipMember(false);
+        setVipExpiresAt("");
+      }
     }
-  }, [activePhone, appliedCoupon]);
+  }, [activePhone, appliedCoupon, isLoggedIn]);
 
   const isPhoneValid = activePhone.length >= 10;
   const isEligibleForWelcome = !hasPastOrders && !phoneHasPastOrders;
@@ -406,7 +437,10 @@ export default function CheckoutPage() {
     }
   }
 
-  const remainingTotalBeforeNetwork = Math.max(0, subtotal + shippingAmount - walletDiscount - couponDiscount);
+  const vipDiscount = isVipMember ? Math.min(Math.round(subtotal * 0.10), subtotal) : 0;
+  const totalProductDiscounts = Math.min(subtotal, vipDiscount + couponDiscount);
+
+  const remainingTotalBeforeNetwork = Math.max(0, subtotal + shippingAmount - walletDiscount - totalProductDiscounts);
   const networkWalletDiscount = useNetworkWallet ? Math.floor(Math.min(networkWalletBalance, remainingTotalBeforeNetwork)) : 0;
   const grandTotal = Math.max(0, remainingTotalBeforeNetwork - networkWalletDiscount);
 
@@ -1105,6 +1139,15 @@ export default function CheckoutPage() {
                     </div>
                   )}
                 </div>
+
+                {vipDiscount > 0 && (
+                  <div className="flex justify-between items-center text-xs text-[#7c2d12] bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 font-medium">
+                    <span className="flex items-center gap-1.5">
+                      <span>👑</span> VIP Membership (10% Off{vipExpiresAt ? ` · Valid till ${new Date(vipExpiresAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}` : ""})
+                    </span>
+                    <span className="font-bold">-₹{vipDiscount.toLocaleString("en-IN")}</span>
+                  </div>
+                )}
 
                 {couponDiscount > 0 && (
                   <div className="flex justify-between items-center text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-100 font-medium">

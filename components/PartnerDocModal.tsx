@@ -3,8 +3,31 @@
 import { useState } from "react";
 import { FaFileAlt, FaTimes, FaPrint, FaBookOpen } from "react-icons/fa";
 
-export default function PartnerDocModal({ variant = "button" }: { variant?: "button" | "link" }) {
+type PartnerDocModalProps = {
+  variant?: "button" | "link" | "none";
+  open?: boolean;
+  onClose?: () => void;
+  onAgree?: () => void;
+  agreeLabel?: string;
+};
+
+export default function PartnerDocModal({
+  variant = "button",
+  open,
+  onClose,
+  onAgree,
+  agreeLabel = "I Agree & Continue",
+}: PartnerDocModalProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const isModalOpen = open !== undefined ? open : isOpen;
+
+  const handleClose = () => {
+    if (onClose) {
+      onClose();
+    } else {
+      setIsOpen(false);
+    }
+  };
 
   const handlePrint = () => {
     window.print();
@@ -22,7 +45,7 @@ export default function PartnerDocModal({ variant = "button" }: { variant?: "but
           <FaBookOpen className="text-base" />
           Read Partner Policy Doc
         </button>
-      ) : (
+      ) : variant === "link" ? (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
@@ -30,10 +53,10 @@ export default function PartnerDocModal({ variant = "button" }: { variant?: "but
         >
           Partner Policy Doc
         </button>
-      )}
+      ) : null}
 
       {/* Modal Overlay */}
-      {isOpen && (
+      {isModalOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#1c1410]/55 p-4 backdrop-blur-md animate-fade-in">
           {/* Custom Print Style Rule to print ONLY the document */}
           <style>{`
@@ -88,7 +111,8 @@ export default function PartnerDocModal({ variant = "button" }: { variant?: "but
                   <FaPrint />
                 </button>
                 <button
-                  onClick={() => setIsOpen(false)}
+                  type="button"
+                  onClick={handleClose}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-[#7f3144] text-white transition hover:opacity-90"
                 >
                   <FaTimes />
@@ -230,6 +254,25 @@ export default function PartnerDocModal({ variant = "button" }: { variant?: "but
                 </footer>
               </article>
             </div>
+
+            {onAgree && (
+              <div className="flex items-center justify-end gap-3 border-t border-[#ead9d1] bg-[#fffaf7] px-6 py-4 print:hidden">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="rounded-xl border border-[#ddd5cc] bg-white px-5 py-2.5 text-sm font-semibold text-[#5f5d3e] transition hover:bg-[#fcf7f4]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={onAgree}
+                  className="rounded-xl bg-[#9c4049] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 active:scale-95"
+                >
+                  {agreeLabel}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -663,6 +663,48 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
         </button>
       </div>
 
+      {/* Marketing Perks: Return Policy, Free Gift & Delivery */}
+      <div className="mt-5 rounded-2xl border border-[#efe7de] bg-[#fcf9f4] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div className="flex items-start gap-2.5">
+          <span className="text-base leading-none" aria-hidden="true">🎁</span>
+          <div>
+            <p className="font-bold text-[#111111]">Free Surprise Gift</p>
+            <p className="text-[11px] text-[#6d655d]">Complimentary gift unlocked on eligible orders</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <span className="text-base leading-none" aria-hidden="true">🔄</span>
+          <div>
+            <p className="font-bold text-[#111111]">
+              Easy 7-Day Returns{" "}
+              <a href="/return-policy" className="text-[#9c4049] underline font-semibold">
+                Policy
+              </a>
+            </p>
+            <p className="text-[11px] text-[#6d655d]">Hassle-free doorstep pickup &amp; exchanges</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <span className="text-base leading-none" aria-hidden="true">🚚</span>
+          <div>
+            <p className="font-bold text-[#111111]">Free Pan-India Delivery</p>
+            <p className="text-[11px] text-[#6d655d]">Free shipping on ₹999+ • COD available</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <span className="text-base leading-none" aria-hidden="true">👑</span>
+          <div>
+            <p className="font-bold text-[#111111]">
+              VIP 10% Off{" "}
+              <a href="/vip-membership" className="text-[#9c4049] underline font-semibold">
+                Know More
+              </a>
+            </p>
+            <p className="text-[11px] text-[#6d655d]">Shop ₹9,999 to unlock 10% off for 3 years</p>
+          </div>
+        </div>
+      </div>
+
       {/* Secondary Actions */}
       <div className="mt-5 flex flex-wrap items-center gap-2 sm:gap-4 border-t border-[#f0e7de] pt-5">
         <button

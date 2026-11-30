@@ -10,6 +10,7 @@ const orderSchema = new mongoose.Schema({
   networkWalletDiscount: { type: Number, default: 0 },
   couponCode: { type: String, default: "" },
   couponDiscount: { type: Number, default: 0 },
+  vipDiscount: { type: Number, default: 0 },
   sellPoints: { type: Number, default: 0 },
   status: {
     type: String,

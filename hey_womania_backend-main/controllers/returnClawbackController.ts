@@ -122,6 +122,15 @@ export const processReturnClawbacks = async () => {
       // Mark order as clawed back
       order.commissionClawedBack = true;
       await order.save();
+
+      if (buyerId && buyerId !== "guest-user") {
+        try {
+          const { syncUserVipMembership } = await import("../services/vipMembershipService");
+          await syncUserVipMembership(buyerId, { forceReconcile: true });
+        } catch (vipErr) {
+          console.error("[CRON] Error reconciling VIP membership on return clawback:", vipErr);
+        }
+      }
       console.log(`[CRON] Clawed back commissions for Order ${order.orderNumber}`);
     }
 

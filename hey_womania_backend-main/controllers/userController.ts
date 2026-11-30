@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { User } from "../models/User";
 import { Admin } from "../models/Admin";
 import { Order } from "../models/Order";
+import { syncUserVipMembership } from "../services/vipMembershipService";
 
 // Any user/partner who has no upline is placed directly under this
 // root account in the MLM tree.
@@ -46,6 +47,16 @@ export const getMe = async (req: Request, res: Response) => {
       $or: pastOrderFilters
     });
     user.hasPastOrders = pastOrderCount > 0;
+
+    if (user.role === "member" || user.role === "partner") {
+      try {
+        const vipStatus = await syncUserVipMembership(user);
+        user.vipMembership = vipStatus.vipMembership;
+        user.vipStatus = vipStatus;
+      } catch (vipErr) {
+        console.error("Failed to sync VIP membership in getMe:", vipErr);
+      }
+    }
 
     res.json(user);
   } catch (error) {

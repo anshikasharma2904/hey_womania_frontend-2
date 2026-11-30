@@ -92,6 +92,7 @@ import { InventoryLedger } from "../models/InventoryLedger";
 import { createShiprocketShipmentForOrder } from "../services/shiprocketService";
 import { findOrCreateUserFromShipping } from "./userController";
 import { createSessionToken } from "../utils/authHelpers";
+import { findUserByIdOrPhone, syncUserVipMembership, VIP_DISCOUNT_RATE } from "../services/vipMembershipService";
 
 export const createOrder = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
@@ -146,6 +147,7 @@ export const createOrder = async (req: Request, res: Response) => {
     await session.withTransaction(async () => {
       let walletDiscount = 0;
       let networkWalletDiscount = 0;
+      let vipDiscount = 0;
 
       let subtotal = 0;
       for (const item of items) {
@@ -179,6 +181,11 @@ export const createOrder = async (req: Request, res: Response) => {
       }
 
       if (userId !== "guest-user") {
+        const vipStatus = await syncUserVipMembership(userId, { session });
+        if (vipStatus.isActive) {
+          vipDiscount = Math.min(Math.round(subtotal * VIP_DISCOUNT_RATE), subtotal);
+        }
+
         const user = await User.findOne({ id: userId }).session(session);
         if (user && user.partnerProfile) {
           let isFirstOrder = false;
@@ -196,7 +203,7 @@ export const createOrder = async (req: Request, res: Response) => {
           if (useNetworkWallet && user.partnerProfile.networkWalletBalance > 0) {
             const networkWalletBalance = user.partnerProfile.networkWalletBalance;
             // Network wallet discounts can be applied to the remaining total
-            const remainingTotalBeforeNetwork = subtotal + deliveryFee - walletDiscount;
+            const remainingTotalBeforeNetwork = Math.max(0, subtotal + deliveryFee - vipDiscount - walletDiscount);
             networkWalletDiscount = Math.floor(Math.min(networkWalletBalance, remainingTotalBeforeNetwork));
           }
 
@@ -283,6 +290,8 @@ export const createOrder = async (req: Request, res: Response) => {
         await ledgerEntry.save({ session });
       }
 
+      // Promo Code Validation: WELCOME100 (₹100 flat off for first-time orders)
+      const rawCouponCode = String(req.body.couponCode || "").trim().toUpperCase();
       // Promo Code Validation (Supports stacking: e.g. WELCOME100 and SHE10 together)
       const rawCouponInput = req.body.couponCodes || req.body.couponCode || "";
       let inputCodes: string[] = [];
@@ -345,7 +354,6 @@ export const createOrder = async (req: Request, res: Response) => {
                 { $inc: { "partnerProfile.walletBalance": -welcomeDisc } },
                 { session }
               );
-              // Ensure wallet balance doesn't drop below 0
               await User.findOneAndUpdate(
                 { id: userId, "partnerProfile.walletBalance": { $lt: 0 } },
                 { $set: { "partnerProfile.walletBalance": 0 } },
@@ -390,6 +398,7 @@ export const createOrder = async (req: Request, res: Response) => {
 
           if (completedOrders.length > 0) {
             const alreadyUsed = completedOrders.some((o: any) =>
+              String(o.couponCode || "").replace(/[^A-Z0-9]/g, "").toUpperCase() === "DIWALI10" ||
               String(o.couponCode || "").toUpperCase().includes("DIWALI10")
             );
 
@@ -397,6 +406,7 @@ export const createOrder = async (req: Request, res: Response) => {
               const firstOrder = completedOrders[0];
               const firstOrderTotal = parseFloat(String(firstOrder.total || "0").replace(/[^0-9.]/g, "")) || 0;
               const diwaliDeduction = Math.max(1, Math.round(firstOrderTotal * 0.10));
+
               const diwaliDisc = Math.min(diwaliDeduction, Math.max(0, subtotal - couponDiscount));
               if (diwaliDisc > 0) {
                 appliedCodesList.push("DIWALI10");
@@ -417,8 +427,10 @@ export const createOrder = async (req: Request, res: Response) => {
 
       const couponCode = appliedCodesList.join(", ");
 
-      const secureTotalAmount = Math.max(0, subtotal + deliveryFee - walletDiscount - networkWalletDiscount - couponDiscount);
+      const totalProductDiscounts = Math.min(subtotal, vipDiscount + couponDiscount);
+      const secureTotalAmount = Math.max(0, subtotal + deliveryFee - totalProductDiscounts - walletDiscount - networkWalletDiscount);
       const secureTotalString = `₹${secureTotalAmount.toLocaleString("en-IN")}`;
+      const resolvedPaymentStatus = String(paymentMethod || "").toUpperCase() === "COD" ? "Pending" : (res.locals.isVerifiedRazorpay ? "Paid" : "Pending");
 
       // 2. All items reserved successfully. Create the Order.
       newOrder = new Order({
@@ -431,13 +443,14 @@ export const createOrder = async (req: Request, res: Response) => {
         networkWalletDiscount,
         couponCode,
         couponDiscount,
+        vipDiscount,
         sellPoints: 0,
         status: "Pending",
         statusText: "We are processing your order",
         activeStep: 1,
         paymentMethod: paymentMethod || "cod",
         paymentMode: paymentMethod ? paymentMethod.toUpperCase() : "COD",
-        paymentStatus: String(paymentMethod || "").toUpperCase() === "COD" ? "Pending" : (res.locals.isVerifiedRazorpay ? "Paid" : "Pending"),
+        paymentStatus: resolvedPaymentStatus,
         razorpayOrderId: req.body.razorpayOrderId,
         razorpayPaymentId: req.body.razorpayPaymentId,
         address,
@@ -457,6 +470,10 @@ export const createOrder = async (req: Request, res: Response) => {
       });
 
       await newOrder.save({ session });
+
+      if (resolvedPaymentStatus === "Paid" && userId !== "guest-user") {
+        await syncUserVipMembership(userId, { session, triggerOrderId: orderId });
+      }
     });
 
     // 3. Post-transaction external APIs (Shiprocket)
@@ -604,6 +621,14 @@ export const cancelOrder = async (req: Request, res: Response) => {
 
     await order.save();
 
+    if (order.userId && order.userId !== "guest-user") {
+      try {
+        await syncUserVipMembership(order.userId, { forceReconcile: true });
+      } catch (vipErr) {
+        console.error("Failed to reconcile VIP membership on cancel:", vipErr);
+      }
+    }
+
     res.json({
       success: true,
       message: refundInfo
@@ -717,6 +742,14 @@ export const returnOrder = async (req: Request, res: Response) => {
     }
 
     await order.save();
+
+    if (order.userId && order.userId !== "guest-user") {
+      try {
+        await syncUserVipMembership(order.userId, { forceReconcile: true });
+      } catch (vipErr) {
+        console.error("Failed to reconcile VIP membership on cancel:", vipErr);
+      }
+    }
 
     res.json({
       success: true,
@@ -878,6 +911,38 @@ export const checkPromoEligibility = async (req: Request, res: Response) => {
     }
   } catch (error) {
     console.error("Error checking promo eligibility:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+export const checkVipEligibility = async (req: Request, res: Response) => {
+  try {
+    const phone = String(req.query.phone || req.body?.phone || "").trim();
+    // @ts-ignore
+    const userId = req.user?.id;
+
+    const user = await findUserByIdOrPhone(userId, phone);
+
+    if (!user) {
+      return res.json({
+        isActive: false,
+        expiresAt: null,
+        totalSpent: 0,
+        threshold: 9999,
+        remainingAmount: 9999
+      });
+    }
+
+    const vipStatus = await syncUserVipMembership(user);
+    return res.json({
+      isActive: vipStatus.isActive,
+      expiresAt: vipStatus.vipMembership?.expiresAt || null,
+      totalSpent: vipStatus.totalSpent,
+      threshold: vipStatus.threshold,
+      remainingAmount: vipStatus.remainingAmount
+    });
+  } catch (error) {
+    console.error("Error checking VIP eligibility:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 };

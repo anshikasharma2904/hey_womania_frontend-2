@@ -51,7 +51,7 @@ const budgetTiers: BudgetTier[] = [
 
 export function ShopByBudget() {
   return (
-    <section className="bg-transparent px-3 md:px-8 py-6 sm:py-8 md:py-10">
+    <section id="shop-by-budget" className="bg-transparent px-3 md:px-8 py-6 sm:py-8 md:py-10">
       <div className="mx-auto max-w-7xl px-0 py-0">
         {/* Section Header */}
         <div className="mb-3 sm:mb-6 flex items-center justify-between gap-3">

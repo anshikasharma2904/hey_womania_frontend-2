@@ -50,6 +50,13 @@ const userSchema = new mongoose.Schema({
   addresses: [addressSchema],
   paymentMethods: [paymentMethodSchema],
   partnerProfile: mongoose.Schema.Types.Mixed,
+  vipMembership: {
+    isActive: { type: Boolean, default: false },
+    activatedAt: String,
+    expiresAt: String,
+    qualifyingOrderId: String,
+    totalSpentAtActivation: Number,
+  },
   resetOtp: String,
   resetOtpExpiry: Date,
   isBlocked: { type: Boolean, default: false },

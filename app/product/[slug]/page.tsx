@@ -64,9 +64,13 @@ export default async function ProductDetailPage({
   const { slug } = await params;
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-  // Start public product loading alongside the independent customer lookup.
+  // Start public product loading alongside the independent customer lookup and real reviews.
   const productRequest = fetch(`${apiUrl}/api/products/${slug}`, {
     next: { revalidate: 60, tags: ["products", `product-${slug}`] }
+  }).catch(() => null);
+
+  const reviewsRequest = fetch(`${apiUrl}/api/products/${encodeURIComponent(slug)}/reviews`, {
+    cache: "no-store"
   }).catch(() => null);
 
   let customerReferralCode = "";
@@ -176,6 +180,26 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  let realReviews: any[] = [];
+  let averageRating = 0;
+  let totalReviews = 0;
+  try {
+    const revRes = await reviewsRequest;
+    if (revRes?.ok) {
+      const revData = await revRes.json();
+      realReviews = Array.isArray(revData?.reviews) ? revData.reviews : [];
+      totalReviews = Number(revData?.totalReviews) || realReviews.length;
+      averageRating = Number(revData?.averageRating) || 0;
+    }
+  } catch (err) {
+    console.error("Failed to fetch product reviews:", err);
+  }
+
+  const productWithReviews = {
+    ...product,
+    averageRating,
+    totalReviews
+  };
 
   return (
     <main className="min-h-screen bg-[#fcf9f4] px-4 pb-12 pt-6 text-[#1c1c19] md:px-10 md:pt-8 lg:px-16 lg:pt-10">
@@ -190,12 +214,14 @@ export default async function ProductDetailPage({
           <span className="text-[#1c1c19]">{formatCoOrd(product.name)}</span>
         </div>
 
-        <ProductDetailInteractive product={product as any} customerReferralCode={customerReferralCode} />
+        <ProductDetailInteractive product={productWithReviews as any} customerReferralCode={customerReferralCode} />
 
         {/* Rating & Reviews + FAQ (Full Width) */}
         <section className="mt-12 w-full">
           <ProductReviewsAndFaqTabs
-            initialReviews={reviewCards}
+            initialReviews={realReviews}
+            productId={String((product as any).id || "")}
+            productSlug={String((product as any).slug || slug)}
             productName={product.name}
             description={product.subtitle || ""}
             category={product.categoryTitle || ""}

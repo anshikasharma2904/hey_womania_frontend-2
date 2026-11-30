@@ -8,6 +8,7 @@ import { HeroImageCarousel } from "@/components/HeroImageCarousel";
 import { NewArrivalsCarousel } from "@/components/NewArrivalsCarousel";
 import { ShopByCategorySection } from "@/components/ShopByCategorySection";
 import { ShopByBudget } from "@/components/ShopByBudget";
+import { RoyalSandookSection } from "@/components/RoyalSandookSection";
 import { StoreFooter } from "@/components/StoreFooter";
 import { slugifyProductName } from "@/app/category/category-data";
 import { MODEL_ASSETS } from "@/lib/fashion-assets";
@@ -432,6 +433,8 @@ export default async function Home() {
 
       <ShopByCategorySection />
       <ShopByBudget />
+
+      <RoyalSandookSection />
 
       <NewArrivalsCarousel cards={arrivalCards} />
 

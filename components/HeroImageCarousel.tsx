@@ -1,44 +1,54 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import PartnerDocModal from "@/components/PartnerDocModal";
 
 interface SlideImage {
   desktop: string;
   mobile: string;
   alt: string;
+  href: string;
 }
 
 const HEADER_SLIDES: SlideImage[] = [
   {
     desktop: "/headerImages/image1desktop.webp",
     mobile: "/headerImages/image1mobile.webp",
-    alt: "Hey Womaniya Exclusive Collection 1"
+    alt: "Hey Womaniya Exclusive Collection 1",
+    href: "/category/all"
   },
   {
     desktop: "/headerImages/image2desktop.webp",
     mobile: "/headerImages/image2mobile.webp",
-    alt: "Hey Womaniya Exclusive Collection 2"
+    alt: "Hey Womaniya Shop By Budget",
+    href: "/#shop-by-budget"
   },
   {
     desktop: "/headerImages/image3desktop.webp",
     mobile: "/headerImages/image3mobile.webp",
-    alt: "Hey Womaniya Exclusive Collection 3"
+    alt: "Hey Womaniya VIP Membership",
+    href: "/vip-membership"
   },
   {
     desktop: "/headerImages/image4desktop.webp",
     mobile: "/headerImages/image4mobile.webp",
-    alt: "Hey Womaniya Exclusive Collection 4"
+    alt: "Be a Partner Today",
+    href: "/register?type=partner"
   },
   {
     desktop: "/headerImages/image5desktop.webp",
     mobile: "/headerImages/image5mobile.webp",
-    alt: "Hey Womaniya Exclusive Collection 5"
+    alt: "Royal Sandook Try-at-Home Service",
+    href: "/royal-sandook"
   }
 ];
 
 export function HeroImageCarousel() {
+  const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [showPartnerRulesModal, setShowPartnerRulesModal] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -109,10 +119,20 @@ export function HeroImageCarousel() {
       <div className="relative h-[72vh] min-h-[460px] max-h-[920px] sm:h-[78vh] md:h-[82vh] lg:h-[88vh] w-full">
         {HEADER_SLIDES.map((slide, index) => {
           const isActive = index === currentIndex;
+          const isPartnerSlide = slide.href === "/register?type=partner";
           return (
-            <div
+            <Link
               key={slide.desktop}
-              className={`absolute inset-0 h-full w-full transition-opacity duration-700 ease-in-out ${
+              href={slide.href}
+              aria-label={slide.alt}
+              tabIndex={isActive ? 0 : -1}
+              onClick={(e) => {
+                if (isPartnerSlide) {
+                  e.preventDefault();
+                  setShowPartnerRulesModal(true);
+                }
+              }}
+              className={`absolute inset-0 block h-full w-full cursor-pointer transition-opacity duration-700 ease-in-out ${
                 isActive ? "opacity-100 z-10" : "opacity-0 pointer-events-none z-0"
               }`}
             >
@@ -129,7 +149,7 @@ export function HeroImageCarousel() {
                   className="h-full w-full object-cover object-top lg:object-center"
                 />
               </picture>
-            </div>
+            </Link>
           );
         })}
 
@@ -176,6 +196,17 @@ export function HeroImageCarousel() {
           ))}
         </div>
       </div>
+
+      <PartnerDocModal
+        variant="none"
+        open={showPartnerRulesModal}
+        onClose={() => setShowPartnerRulesModal(false)}
+        onAgree={() => {
+          setShowPartnerRulesModal(false);
+          router.push("/register?type=partner");
+        }}
+        agreeLabel="I Agree & Proceed to Partner Form"
+      />
     </section>
   );
 }

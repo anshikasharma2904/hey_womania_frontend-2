@@ -72,7 +72,7 @@ const categoryPills: CategoryPill[] = [
 
 export function ShopByCategorySection() {
   return (
-    <section className="bg-transparent px-3 py-6 sm:py-8 md:px-8 md:py-10">
+    <section id="shop-by-category" className="bg-transparent px-3 py-6 sm:py-8 md:px-8 md:py-10">
       <div className="mx-auto max-w-7xl">
         {/* Section Header - Left aligned matching Shop by Budget and Just Dropped with View All */}
         <div className="mb-4 sm:mb-6 flex items-center justify-between gap-3">

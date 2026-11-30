@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import { Product } from "../models/Product";
 import { ProductFeedback } from "../models/ProductFeedback";
+import { ProductReview } from "../models/ProductReview";
 import { User } from "../models/User";
 import { Setting } from "../models/Setting";
 import { Order } from "../models/Order";
@@ -510,5 +511,128 @@ export const getFeedbacks = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error fetching feedbacks:", error);
     res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+export const getProductReviews = async (req: Request, res: Response) => {
+  try {
+    const rawIdOrSlug = decodeURIComponent(String(req.params.idOrSlug || "")).trim();
+    if (!rawIdOrSlug) {
+      return res.status(400).json({ error: "Product identifier is required." });
+    }
+
+    const product = await Product.findOne({
+      $or: [{ id: rawIdOrSlug }, { slug: rawIdOrSlug }]
+    })
+      .select("id slug")
+      .lean();
+
+    const matchFilters: any[] = [{ productId: rawIdOrSlug }, { productSlug: rawIdOrSlug }];
+    if (product?.id) matchFilters.push({ productId: product.id });
+    if (product?.slug) matchFilters.push({ productSlug: product.slug });
+
+    const reviews = await ProductReview.find({ $or: matchFilters })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const totalReviews = reviews.length;
+    const sum = reviews.reduce((acc: number, r: any) => acc + (Number(r.rating) || 0), 0);
+    const averageRating = totalReviews > 0 ? Number((sum / totalReviews).toFixed(1)) : 0;
+
+    return res.json({
+      reviews,
+      totalReviews,
+      averageRating
+    });
+  } catch (error) {
+    console.error("Error fetching product reviews:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+export const createProductReview = async (req: Request, res: Response) => {
+  try {
+    const rawIdOrSlug = decodeURIComponent(String(req.params.idOrSlug || "")).trim();
+    // @ts-ignore
+    const userId = req.user?.id || "guest-user";
+    const { name, rating, comment } = req.body;
+
+    if (!rawIdOrSlug) {
+      return res.status(400).json({ error: "Product identifier is required." });
+    }
+
+    const numericRating = Math.round(Number(rating));
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ error: "Please select a rating between 1 and 5 stars." });
+    }
+
+    let reviewerName = String(name || "").trim();
+    if (!reviewerName && userId !== "guest-user") {
+      const user = await User.findOne({ id: userId }).select("firstName lastName name").lean();
+      if (user) {
+        reviewerName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.name || "";
+      }
+    }
+    if (!reviewerName) {
+      return res.status(400).json({ error: "Please enter your name." });
+    }
+
+    const cleanComment = String(comment || "").trim();
+    if (cleanComment.length < 3) {
+      return res.status(400).json({ error: "Please write a review (at least 3 characters)." });
+    }
+
+    const product = await Product.findOne({
+      $or: [{ id: rawIdOrSlug }, { slug: rawIdOrSlug }]
+    })
+      .select("id slug title")
+      .lean();
+
+    const canonicalProductId = product?.id || rawIdOrSlug;
+    const canonicalSlug = product?.slug || rawIdOrSlug;
+
+    const uploadedFiles = Array.isArray((req as any).files) ? (req as any).files : [];
+    const uploadedUrls = uploadedFiles.map((f: any) => `/uploads/${f.filename}`);
+    const bodyImages = Array.isArray(req.body?.images)
+      ? req.body.images.map((u: any) => String(u || "").trim()).filter(Boolean)
+      : [];
+    const reviewImages = [...uploadedUrls, ...bodyImages].slice(0, 3);
+
+    const review = new ProductReview({
+      id: crypto.randomUUID(),
+      productId: canonicalProductId,
+      productSlug: canonicalSlug,
+      productTitle: product?.title || "",
+      userId,
+      name: reviewerName,
+      rating: numericRating,
+      comment: cleanComment,
+      images: reviewImages,
+      createdAt: new Date().toISOString()
+    });
+
+    await review.save();
+    invalidateBackendCache("/api/products");
+
+    const allReviews = await ProductReview.find({
+      $or: [{ productId: canonicalProductId }, { productSlug: canonicalSlug }]
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const totalReviews = allReviews.length;
+    const sum = allReviews.reduce((acc: number, r: any) => acc + (Number(r.rating) || 0), 0);
+    const averageRating = totalReviews > 0 ? Number((sum / totalReviews).toFixed(1)) : 0;
+
+    return res.status(201).json({
+      success: true,
+      review,
+      reviews: allReviews,
+      totalReviews,
+      averageRating
+    });
+  } catch (error) {
+    console.error("Error creating product review:", error);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };

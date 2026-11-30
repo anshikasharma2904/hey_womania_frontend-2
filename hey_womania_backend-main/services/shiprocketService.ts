@@ -563,5 +563,14 @@ export async function applyShiprocketWebhook(payload: any) {
     }
   }
 
+  if (updatedOrder && isDelivered && updatedOrder.userId && updatedOrder.userId !== "guest-user") {
+    try {
+      const { syncUserVipMembership } = await import("./vipMembershipService");
+      await syncUserVipMembership(updatedOrder.userId, { triggerOrderId: updatedOrder.id });
+    } catch (vipErr) {
+      console.error("Error syncing VIP membership in Shiprocket webhook:", vipErr);
+    }
+  }
+
   return shipment;
 }

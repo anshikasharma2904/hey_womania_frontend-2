@@ -72,7 +72,10 @@ export function DiwaliFairyLights() {
           { cx: 1090, cy: 17, delay: "1.3s" },
           { cx: 1130, cy: 13, delay: "0.2s" },
           { cx: 1170, cy: 7, delay: "0.6s" },
-        ].map((bulb, idx) => (
+        ].map((bulb, idx) => {
+          const christmasColors = ["#ef4444", "#22c55e", "#fbbf24", "#ffffff"];
+          const glowColor = christmasColors[idx % christmasColors.length];
+          return (
           <g
             key={idx}
             className="animate-pulse"
@@ -83,24 +86,25 @@ export function DiwaliFairyLights() {
               cx={bulb.cx}
               cy={bulb.cy}
               r="4.5"
-              fill="#fbbf24"
-              opacity="0.35"
+              fill={glowColor}
+              opacity="0.45"
               filter="url(#glow-bulb)"
             />
-            {/* Diamond shaped bright filament bulb */}
+            {/* Diamond shaped bright Christmas light bulb */}
             <rect
               x={bulb.cx - 2}
               y={bulb.cy - 2}
               width="4"
               height="4"
               transform={`rotate(45 ${bulb.cx} ${bulb.cy})`}
-              fill="#fffbeb"
-              stroke="#fef08a"
-              strokeWidth="0.8"
+              fill={glowColor}
+              stroke="#ffffff"
+              strokeWidth="0.6"
               filter="url(#glow-bulb)"
             />
           </g>
-        ))}
+          );
+        })}
       </svg>
     </div>
   );

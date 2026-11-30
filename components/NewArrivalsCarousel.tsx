@@ -71,15 +71,15 @@ export function NewArrivalsCarousel({ cards: incomingCards }: NewArrivalsCarouse
             <Link
               key={item.href || item.title}
               href={item.href || "/category"}
-              className="group relative w-[calc((100%-0.75rem)/2)] min-w-[calc((100%-0.75rem)/2)] overflow-hidden rounded-[1.45rem] border border-[#efe7de] bg-white p-3.5 shadow-[0_10px_22px_rgba(95,93,62,0.04)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_20px_34px_rgba(95,93,62,0.08)] sm:w-[220px] sm:min-w-[220px] sm:rounded-[1.7rem] sm:p-4 lg:w-auto lg:min-w-0 md:p-5"
+              className="group relative w-[calc((100%-0.75rem)/2)] min-w-[calc((100%-0.75rem)/2)] overflow-hidden rounded-[1.45rem] border border-[#efe7de] bg-white p-2.5 shadow-[0_10px_22px_rgba(95,93,62,0.04)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_20px_34px_rgba(95,93,62,0.08)] sm:w-[260px] sm:min-w-[260px] sm:rounded-[1.7rem] sm:p-3.5 lg:w-auto lg:min-w-0 md:p-4"
             >
               <div className="relative overflow-hidden rounded-[1.1rem] bg-[#f0ebe4] sm:rounded-[1.35rem]">
-                <div className="relative h-[200px] w-full sm:h-[270px] lg:h-[320px]">
+                <div className="relative h-[250px] w-full sm:h-[330px] lg:h-[390px]">
                   <Image
                     src={item.image}
                     alt={item.title}
                     fill
-                    sizes="(max-width: 768px) 42vw, (max-width: 1200px) 21vw, 260px"
+                    sizes="(max-width: 768px) 46vw, (max-width: 1200px) 24vw, 310px"
                     className={`absolute w-auto object-contain transition-transform duration-500 group-hover:scale-[1.04] ${item.imageClass}`}
                   />
                   {(item as any).discountPercentage ? (

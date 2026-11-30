@@ -127,17 +127,31 @@ export function ProductDetailInteractive({ product, customerReferralCode }: Prod
           {formatCoOrd(product.name)}
         </h1>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex items-center gap-1 text-[#ffb000]">
-            {Array.from({ length: 5 }).map((_, starIndex) => (
-              <span key={starIndex} className="text-sm">
-                ★
-              </span>
-            ))}
+        {(product as any).totalReviews > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex items-center gap-1 text-[#ffb000]">
+              {Array.from({ length: 5 }).map((_, starIndex) => (
+                <span
+                  key={starIndex}
+                  className={`text-sm ${
+                    starIndex < Math.round((product as any).averageRating || 0)
+                      ? "text-[#ffb000]"
+                      : "text-[#ddd5cc]"
+                  }`}
+                >
+                  ★
+                </span>
+              ))}
+            </div>
+            <span className="text-sm font-medium text-[#6d655d]">
+              {Number((product as any).averageRating || 0).toFixed(1)} Rating
+            </span>
+            <span className="text-sm text-[#6d655d]">
+              {(product as any).totalReviews}{" "}
+              {(product as any).totalReviews === 1 ? "Review" : "Reviews"}
+            </span>
           </div>
-          <span className="text-sm text-[#6d655d]">4.8 Rating</span>
-          <span className="text-sm text-[#6d655d]">146 Reviews</span>
-        </div>
+        )}
 
         <div className="mt-5 flex flex-wrap items-end gap-3">
           {product.originalPrice ? (

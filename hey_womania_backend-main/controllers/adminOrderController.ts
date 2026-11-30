@@ -157,6 +157,28 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
     }
 
     await order.save();
+
+    if (status === "Delivered" && previousStatus !== "Delivered" && order.userId && order.userId !== "guest-user") {
+      try {
+        const { syncUserVipMembership } = await import("../services/vipMembershipService");
+        await syncUserVipMembership(order.userId, { triggerOrderId: order.id });
+      } catch (vipErr) {
+        console.error("Error syncing VIP membership on order delivery:", vipErr);
+      }
+    } else if (
+      status &&
+      ["Cancelled", "Returned", "Refunded"].includes(status) &&
+      status !== previousStatus &&
+      order.userId &&
+      order.userId !== "guest-user"
+    ) {
+      try {
+        const { syncUserVipMembership } = await import("../services/vipMembershipService");
+        await syncUserVipMembership(order.userId, { forceReconcile: true });
+      } catch (vipErr) {
+        console.error("Error reconciling VIP membership on order cancellation/return:", vipErr);
+      }
+    }
     
     res.json({ success: true, order });
   } catch (error) {

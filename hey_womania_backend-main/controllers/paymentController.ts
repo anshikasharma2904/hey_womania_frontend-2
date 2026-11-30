@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { createOrder } from "./orderController";
 import { Product } from "../models/Product";
 import { User } from "../models/User";
+import { findUserByIdOrPhone, syncUserVipMembership, VIP_DISCOUNT_RATE } from "../services/vipMembershipService";
 
 const RAZORPAY_API_URL = "https://api.razorpay.com/v1/orders";
 
@@ -50,6 +51,16 @@ export const createRazorpayOrder = async (req: Request, res: Response) => {
 
     let walletDiscount = 0;
     let networkWalletDiscount = 0;
+    let vipDiscount = 0;
+
+    const checkoutPhone = String(req.body.address?.phone || req.body.phone || "").trim();
+    const vipTargetUser = await findUserByIdOrPhone(userId, checkoutPhone);
+    if (vipTargetUser) {
+      const vipStatus = await syncUserVipMembership(vipTargetUser);
+      if (vipStatus.isActive) {
+        vipDiscount = Math.min(Math.round(subtotal * VIP_DISCOUNT_RATE), subtotal);
+      }
+    }
 
     if (userId !== "guest-user") {
       const user = await User.findOne({ id: userId });
@@ -66,7 +77,7 @@ export const createRazorpayOrder = async (req: Request, res: Response) => {
         }
 
         if (useNetworkWallet && user.partnerProfile.networkWalletBalance > 0) {
-          const remainingTotal = subtotal + deliveryFee - walletDiscount;
+          const remainingTotal = Math.max(0, subtotal + deliveryFee - vipDiscount - walletDiscount);
           networkWalletDiscount = Math.floor(Math.min(user.partnerProfile.networkWalletBalance, remainingTotal));
         }
       }
@@ -165,7 +176,8 @@ export const createRazorpayOrder = async (req: Request, res: Response) => {
       couponDiscount = Math.min(Math.round(subtotal * 0.10), subtotal);
     }
 
-    let amount = Math.max(0, subtotal + deliveryFee - walletDiscount - networkWalletDiscount - couponDiscount);
+    const totalProductDiscounts = Math.min(subtotal, vipDiscount + couponDiscount);
+    let amount = Math.max(0, subtotal + deliveryFee - walletDiscount - networkWalletDiscount - totalProductDiscounts);
 
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ error: "Invalid payment amount calculated" });

@@ -62,8 +62,85 @@ export default async function AccountPage() {
   const recentOrders = await fetchOrders() || [];
  // Take top 3
 
+  const vip = user.vipMembership;
+  const vipStatus = user.vipStatus;
+  const isVipActive = Boolean(
+    vipStatus?.isActive ||
+    (vip?.isActive && vip?.expiresAt && new Date(vip.expiresAt) > new Date())
+  );
+  const vipThreshold = vipStatus?.threshold || 9999;
+  const vipTotalSpent = Math.round(vipStatus?.totalSpent || 0);
+  const vipRemaining = Math.max(0, vipThreshold - vipTotalSpent);
+  const vipProgressPct = Math.min(100, Math.round((vipTotalSpent / vipThreshold) * 100));
+  const vipExpiryStr = (vip?.expiresAt || vipStatus?.vipMembership?.expiresAt)
+    ? new Date(vip?.expiresAt || vipStatus?.vipMembership?.expiresAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
+
   return (
     <section className="flex flex-col gap-6">
+      {/* VIP Membership Card */}
+      <div className={`rounded-[2rem] border p-6 shadow-[0_18px_40px_rgba(91,77,57,0.06)] md:p-8 ${
+        isVipActive
+          ? "border-amber-300/80 bg-gradient-to-br from-[#fffbeb] via-[#fef3c7]/60 to-white"
+          : "border-[#cac7b9]/50 bg-white/70"
+      }`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xl" aria-hidden="true">👑</span>
+              <span className={`rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] ${
+                isVipActive
+                  ? "bg-amber-600 text-white"
+                  : "bg-[#f3eee7] text-[#6d655d]"
+              }`}>
+                {isVipActive ? "VIP Active • 3 Years" : "VIP Membership"}
+              </span>
+            </div>
+            <h2 className="mt-2 font-[family:var(--font-display)] text-2xl text-[#1c1c19]">
+              {isVipActive ? "10% Off on All Orders" : "Unlock 10% Off for 3 Years"}
+            </h2>
+            <p className="mt-1.5 text-sm text-[#6d655d]">
+              {isVipActive
+                ? `Your VIP Membership is active${vipExpiryStr ? ` until ${vipExpiryStr}` : ""}. 10% product discount is applied automatically at checkout.`
+                : `Shop ₹${vipThreshold.toLocaleString("en-IN")} to unlock 3-year VIP Membership with 10% off on every order.`}
+            </p>
+            <Link
+              href="/vip-membership"
+              className="mt-2 inline-block text-xs font-semibold text-[#9c4049] underline decoration-[#9c4049]/30 underline-offset-4"
+            >
+              View VIP Rules &amp; Benefits
+            </Link>
+          </div>
+          {!isVipActive && (
+            <Link
+              href="/category/all"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#9c4049] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+            >
+              Shop Now
+            </Link>
+          )}
+        </div>
+
+        {!isVipActive && (
+          <div className="mt-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#5f5d3e] mb-1.5">
+              <span>₹{vipTotalSpent.toLocaleString("en-IN")} / ₹{vipThreshold.toLocaleString("en-IN")}</span>
+              <span>₹{vipRemaining.toLocaleString("en-IN")} more to unlock</span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ece6df]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#9c4049] to-amber-500 transition-all duration-500"
+                style={{ width: `${vipProgressPct}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Referral Section */}
       <div className="rounded-[2rem] border border-[#cac7b9]/50 bg-white/70 p-6 shadow-[0_18px_40px_rgba(91,77,57,0.06)] md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
