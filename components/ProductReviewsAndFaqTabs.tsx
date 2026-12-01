@@ -104,18 +104,50 @@ export function ProductReviewsAndFaqTabs({
     setVisibleCount((prev) => Math.min(prev + 6, reviews.length));
   };
 
-  const handleSelectReviewImages = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressReviewImage = async (file: File): Promise<File> => {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const targetW = Math.max(1, Math.round(bitmap.width * scale));
+      const targetH = Math.max(1, Math.round(bitmap.height * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        bitmap.close();
+        return file;
+      }
+      ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+      bitmap.close();
+
+      const blob: Blob | null = await new Promise((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/webp", 0.78)
+      );
+      if (!blob) return file;
+
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+    } catch {
+      return file;
+    }
+  };
+
+  const handleSelectReviewImages = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
     const validFiles = files.filter(
-      (f) => ["image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size <= 5 * 1024 * 1024
+      (f) => ["image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size <= 10 * 1024 * 1024
     );
     if (validFiles.length < files.length) {
-      setReviewError("Only JPG, PNG, or WebP images under 5MB are allowed.");
+      setReviewError("Only JPG, PNG, or WebP images under 10MB are allowed.");
     }
 
-    const merged = [...reviewImageFiles, ...validFiles].slice(0, 3);
+    const compressed = await Promise.all(validFiles.slice(0, 3).map(compressReviewImage));
+    const merged = [...reviewImageFiles, ...compressed].slice(0, 3);
     setReviewImageFiles(merged);
     setReviewImagePreviews(merged.map((f) => URL.createObjectURL(f)));
     e.target.value = "";

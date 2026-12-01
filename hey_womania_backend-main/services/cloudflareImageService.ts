@@ -54,7 +54,8 @@ export function isCloudflareImageUploadConfigured() {
 export async function uploadImageToCloudflare(
   input: Buffer,
   fileName: string,
-  sourceLabel: string
+  sourceLabel: string,
+  options?: { customId?: string; folder?: string }
 ): Promise<UploadedCloudflareImage | null> {
   const config = getCloudflareImageConfig();
   if (!config) {
@@ -64,7 +65,16 @@ export async function uploadImageToCloudflare(
   const formData = new FormData();
   const bytes = new Uint8Array(input);
   formData.append("file", new Blob([bytes]), fileName);
-  formData.append("metadata", JSON.stringify({ source: sourceLabel }));
+  if (options?.customId) {
+    formData.append("id", options.customId);
+  }
+  formData.append(
+    "metadata",
+    JSON.stringify({
+      source: sourceLabel,
+      folder: options?.folder || "products"
+    })
+  );
   formData.append("requireSignedURLs", "false");
 
   let response = await fetch(

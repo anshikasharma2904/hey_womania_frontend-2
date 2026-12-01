@@ -7,7 +7,10 @@ import { User } from "../models/User";
 import { Setting } from "../models/Setting";
 import { Order } from "../models/Order";
 import { invalidateBackendCache } from "../middlewares/cacheMiddleware";
-import { processProductImagesForCloudflare } from "../services/cloudflareImageService";
+import {
+  processProductImagesForCloudflare,
+  uploadImageToCloudflare,
+} from "../services/cloudflareImageService";
 
 // Calculate sell points helper: Selling Price / 5 = Sell Points
 const calculateSellPoints = (salePrice: number) => {
@@ -592,7 +595,39 @@ export const createProductReview = async (req: Request, res: Response) => {
     const canonicalSlug = product?.slug || rawIdOrSlug;
 
     const uploadedFiles = Array.isArray((req as any).files) ? (req as any).files : [];
-    const uploadedUrls = uploadedFiles.map((f: any) => `/uploads/${f.filename}`);
+    const uploadedUrls: string[] = [];
+
+    for (const file of uploadedFiles.slice(0, 3)) {
+      if (!file?.buffer) continue;
+      try {
+        const cleanSlugForId = String(canonicalSlug || "product")
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, "-")
+          .slice(0, 40);
+        const cfResult = await uploadImageToCloudflare(
+          file.buffer,
+          file.originalname || `review-${Date.now()}.webp`,
+          `product-review-${canonicalSlug}`,
+          {
+            customId: `review-images/${cleanSlugForId}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
+            folder: "review-images"
+          }
+        );
+        if (cfResult?.url) {
+          uploadedUrls.push(cfResult.url);
+          continue;
+        }
+      } catch (cfErr) {
+        console.error("Cloudflare review image upload failed:", cfErr);
+      }
+
+      // Fallback only if Cloudflare is not configured in local dev
+      if (file.buffer.length <= 800 * 1024) {
+        const mime = file.mimetype || "image/webp";
+        uploadedUrls.push(`data:${mime};base64,${file.buffer.toString("base64")}`);
+      }
+    }
+
     const bodyImages = Array.isArray(req.body?.images)
       ? req.body.images.map((u: any) => String(u || "").trim()).filter(Boolean)
       : [];

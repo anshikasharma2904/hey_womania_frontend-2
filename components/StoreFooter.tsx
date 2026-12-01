@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FaMapMarkerAlt, FaPhoneAlt, FaEnvelope } from "react-icons/fa";
+import { FooterPartnerProgramLink } from "@/components/FooterPartnerProgramLink";
 
 export function StoreFooter() {
   return (
@@ -111,6 +112,9 @@ export function StoreFooter() {
               <p><Link href="/cancellation-refund" className="transition-colors hover:text-[#111111]">Cancellation & Refund</Link></p>
               <p><Link href="/shipping-policy" className="transition-colors hover:text-[#111111]">Shipping Policy</Link></p>
               <p><Link href="/return-policy" className="transition-colors hover:text-[#111111]">Return Policy</Link></p>
+              <p><Link href="/royal-sandook" className="transition-colors hover:text-[#111111]">Royal Sandook Guidelines</Link></p>
+              <p><Link href="/vip-membership" className="transition-colors hover:text-[#111111]">VIP Membership</Link></p>
+              <p><FooterPartnerProgramLink /></p>
             </div>
           </div>
 
@@ -120,6 +124,8 @@ export function StoreFooter() {
             <div className="mt-4 space-y-2 text-sm text-[#6d655d]">
               <p><Link href="/terms-and-conditions" className="transition-colors hover:text-[#111111]">Terms &amp; Conditions</Link></p>
               <p><Link href="/privacy-policy" className="transition-colors hover:text-[#111111]">Privacy Policy</Link></p>
+              <p><Link href="/return-policy" className="transition-colors hover:text-[#111111]">Return Policy</Link></p>
+              <p><Link href="/royal-sandook" className="transition-colors hover:text-[#111111]">Royal Sandook Guidelines</Link></p>
             </div>
           </div>
         </div>
