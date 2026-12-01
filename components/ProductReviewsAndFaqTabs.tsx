@@ -478,7 +478,10 @@ export function ProductReviewsAndFaqTabs({
                         <div className="mt-3 flex flex-wrap gap-2">
                           {review.images.map((img, imgIdx) => {
                             const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-                            const imgSrc = img.startsWith("http") ? img : `${baseUrl}${img}`;
+                            const imgSrc =
+                              img.startsWith("http") || img.startsWith("data:")
+                                ? img
+                                : `${baseUrl}${img}`;
                             return (
                               <button
                                 key={`${img}-${imgIdx}`}

@@ -604,15 +604,26 @@ export const createProductReview = async (req: Request, res: Response) => {
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, "-")
           .slice(0, 40);
-        const cfResult = await uploadImageToCloudflare(
-          file.buffer,
-          file.originalname || `review-${Date.now()}.webp`,
-          `product-review-${canonicalSlug}`,
-          {
-            customId: `review-images/${cleanSlugForId}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
-            folder: "review-images"
-          }
-        );
+        let cfResult = null;
+        try {
+          cfResult = await uploadImageToCloudflare(
+            file.buffer,
+            file.originalname || `review-${Date.now()}.webp`,
+            `product-review-${canonicalSlug}`,
+            {
+              customId: `review-images/${cleanSlugForId}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
+              folder: "review-images"
+            }
+          );
+        } catch (customIdErr) {
+          console.warn("Cloudflare customId upload failed, retrying with auto ID:", customIdErr);
+          cfResult = await uploadImageToCloudflare(
+            file.buffer,
+            file.originalname || `review-${Date.now()}.webp`,
+            `product-review-${canonicalSlug}`,
+            { folder: "review-images" }
+          );
+        }
         if (cfResult?.url) {
           uploadedUrls.push(cfResult.url);
           continue;
