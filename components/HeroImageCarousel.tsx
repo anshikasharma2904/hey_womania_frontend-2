@@ -146,7 +146,7 @@ export function HeroImageCarousel() {
                   alt={slide.alt}
                   fetchPriority={index === 0 ? "high" : "low"}
                   loading={index === 0 ? "eager" : "lazy"}
-                  className="h-full w-full object-cover object-top lg:object-center"
+                  className="h-full w-full lg:object-cover lg:object-center"
                 />
               </picture>
             </Link>
