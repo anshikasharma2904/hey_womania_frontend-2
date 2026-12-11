@@ -971,14 +971,14 @@ export default function CheckoutPage() {
                           : ""
                         }`}
                     >
-                      <div className="h-14 w-14 shrink-0 rounded-lg bg-[#f4efe8] overflow-hidden p-1 flex items-center justify-center relative border border-[#ece6df]">
+                      <div className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-xl bg-[#f4efe8] overflow-hidden p-1 flex items-center justify-center relative border border-[#ece6df]">
                         <ImageWithFallback
                           src={item.image}
                           fallbackSrcs={item.images || []}
                           alt={item.title}
                           fill
-                          sizes="56px"
-                          className="object-cover"
+                          sizes="(max-width: 640px) 80px, 96px"
+                          className="object-cover object-top"
                         />
                       </div>
                       <div className="min-w-0 flex-1">

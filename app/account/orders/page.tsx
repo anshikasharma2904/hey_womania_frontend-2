@@ -85,7 +85,7 @@ export default async function OrdersPage() {
                     <div className="flex flex-col gap-2.5">
                       {orderItems.map((item: any, i: number) => (
                         <div key={i} className="flex items-center gap-3">
-                          <div className="relative h-12 w-12 sm:h-14 sm:w-14 rounded-lg bg-[#f0ede8] overflow-hidden shrink-0 border border-[#e8e2d9]/60">
+                          <div className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-[#f0ede8] overflow-hidden shrink-0 border border-[#e8e2d9]/60">
                             <img
                               src={item.img || item.image || "/products/product-traditional-1.png"}
                               alt={item.name}

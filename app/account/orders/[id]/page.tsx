@@ -208,7 +208,7 @@ export default async function OrderDetailsPage(props: PageProps) {
                   key={idx} 
                   className="group -mx-2 flex gap-4 rounded-xl p-2 transition-colors hover:bg-[#fcf9f4]"
                 >
-                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#f0ede8]">
+                  <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-[#f0ede8]">
                     <ImageWithFallback
                       src={item.img || "/products/product-traditional-1.png"}
                       fallbackSrcs={item.images || []}

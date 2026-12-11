@@ -331,15 +331,15 @@ export default function CartPage() {
                     key={item.sku}
                     className="rounded-[1.2rem] border border-[#ece6df] bg-white/92 p-3 shadow-[0_10px_28px_rgba(95,93,62,0.05)] md:rounded-[1.6rem] md:p-4 flex flex-col gap-3"
                   >
-                    <div className="grid gap-3 grid-cols-[88px_1fr] md:grid-cols-[88px_1fr_auto_auto] md:items-center md:gap-6">
-                      <div className="overflow-hidden rounded-[0.95rem] bg-[#f4efe8] md:rounded-[1rem] relative w-20 h-20">
+                    <div className="grid gap-3 grid-cols-[96px_1fr] md:grid-cols-[112px_1fr_auto_auto] md:items-center md:gap-6">
+                      <div className="overflow-hidden rounded-[0.95rem] bg-[#f4efe8] md:rounded-[1rem] relative w-24 h-24 md:w-28 md:h-28">
                         <ImageWithFallback
                           src={item.image}
                           fallbackSrcs={item.images || []}
                           alt={item.title}
                           fill
-                          sizes="80px"
-                          className="object-cover"
+                          sizes="(max-width: 768px) 96px, 112px"
+                          className="object-cover object-top"
                         />
                       </div>
 

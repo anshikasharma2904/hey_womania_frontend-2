@@ -270,6 +270,15 @@ export default async function CategoryDetailPage({
 
       if (slug === "most-loved" || slug === "just-dropped" || slug === "last-chance") return true;
 
+      if (slug === "clothes") {
+        const lower = `${categoryPath} ${String(p.title || "")}`.toLowerCase();
+        const isNonClothing =
+          /jewel|earring|necklace|ring|bracelet|handcuff|bangle|choker|pendant|jhumka|anklet|bag|clutch|purse|tote/.test(
+            lower
+          );
+        return !isNonClothing;
+      }
+
       // Alias: 'shirt', 'shirts', 'shirts-stories', 'shirt-stories' should show both 'Shirt' and 'ShirtsStories' products
       const extraAliases: Record<string, string[]> = {
         "shirt": ["shirt-stories", "shirtstories", "shirt stories", "shirts-stories"],
@@ -605,6 +614,7 @@ export default async function CategoryDetailPage({
 
   const isValidCategory =
     slug === "all" ||
+    slug === "clothes" ||
     slug === "most-loved" ||
     slug === "just-dropped" ||
     slug === "last-chance" ||
