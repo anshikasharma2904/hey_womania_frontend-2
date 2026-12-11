@@ -85,6 +85,7 @@ export default function CheckoutPage() {
   const [hasPastOrders, setHasPastOrders] = useState<boolean>(false);
   const [isVipMember, setIsVipMember] = useState<boolean>(false);
   const [vipExpiresAt, setVipExpiresAt] = useState<string>("");
+  const [showAllOrderItems, setShowAllOrderItems] = useState<boolean>(false);
   const [appliedCoupon, setAppliedCoupon] = useState<string>("");
   const [promoInput, setPromoInput] = useState<string>("");
   const [promoStatusMsg, setPromoStatusMsg] = useState<{ text: string; isError: boolean } | null>(null);
@@ -960,8 +961,8 @@ export default function CheckoutPage() {
                 <span className="text-xs font-semibold text-[#8b837b] uppercase tracking-wider">Summary</span>
               </div>
 
-              <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1">
-                {cartItems.map((item) => {
+              <div className="space-y-3">
+                {(showAllOrderItems ? cartItems : cartItems.slice(0, 2)).map((item) => {
                   const isGift = Boolean(item.isFreeGift || item.sku === SURPRISE_GIFT_SKU);
                   return (
                     <div
@@ -1008,6 +1009,20 @@ export default function CheckoutPage() {
                   );
                 })}
               </div>
+
+              {cartItems.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllOrderItems((prev) => !prev)}
+                  className="mt-3 w-full rounded-xl border border-[#e6ddd2] bg-[#fcf9f4] py-2 text-xs font-semibold text-[#9c4049] transition hover:bg-[#f5eee6]"
+                >
+                  {showAllOrderItems
+                    ? "Show Less"
+                    : `View More (+${cartItems.length - 2} more ${
+                        cartItems.length - 2 === 1 ? "item" : "items"
+                      })`}
+                </button>
+              )}
 
               <div className="mt-5 border-t border-[#ece6df] pt-4 space-y-3 text-sm text-[#6d655d]">
                 <div className="flex justify-between">
