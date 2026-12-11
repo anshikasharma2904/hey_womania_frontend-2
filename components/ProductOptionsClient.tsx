@@ -208,16 +208,31 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
     );
   }
 
+  const [stockLimitMsg, setStockLimitMsg] = useState("");
   const isOutOfStock = availableStock === 0;
   const currentQuantity = isOutOfStock ? 0 : Math.min(quantity, availableStock);
 
+  useEffect(() => {
+    setStockLimitMsg("");
+  }, [selectedSize, selectedColor, availableStock]);
+
   const handleIncrement = () => {
     if (isOutOfStock) return;
+    if (currentQuantity >= availableStock) {
+      setStockLimitMsg(
+        availableStock === 1
+          ? "Only 1 piece available in stock"
+          : `Only ${availableStock} pieces available in stock`
+      );
+      return;
+    }
+    setStockLimitMsg("");
     setQuantity((prev) => (prev < availableStock ? prev + 1 : prev));
   };
 
   const handleDecrement = () => {
     if (isOutOfStock) return;
+    setStockLimitMsg("");
     setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
   };
 
@@ -618,7 +633,7 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
       )}
 
       {/* Quantity Selector */}
-      <div className="mt-7 flex items-center gap-3">
+      <div className="mt-7 flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={handleDecrement}
@@ -634,12 +649,19 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
         <button
           type="button"
           onClick={handleIncrement}
-          disabled={isOutOfStock || currentQuantity >= availableStock}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ddd5cc] bg-white text-[#111111] transition hover:bg-[#f4efe8] active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={isOutOfStock}
+          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#ddd5cc] bg-white text-[#111111] transition hover:bg-[#f4efe8] active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 ${
+            currentQuantity >= availableStock && !isOutOfStock ? "opacity-50" : ""
+          }`}
           aria-label="Increase quantity"
         >
           <FaPlus className="text-xs" />
         </button>
+        {stockLimitMsg && (
+          <span className="text-xs font-semibold text-[#9c4049]">
+            {stockLimitMsg}
+          </span>
+        )}
       </div>
 
       {/* Action Buttons */}
@@ -648,7 +670,7 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#111111] px-6 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#888888] disabled:opacity-60"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[#ddd5cc] bg-white px-6 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-[#111111] transition hover:bg-[#f4efe8] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <FaShoppingBag className="text-sm" />
           {isOutOfStock ? "Out of Stock" : "Add to Cart"}
@@ -657,7 +679,7 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
           type="button"
           onClick={handleBuyNow}
           disabled={isOutOfStock}
-          className="rounded-full border border-[#ddd5cc] bg-white px-6 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-[#111111] transition hover:bg-[#f4efe8] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full bg-[#111111] px-6 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#888888] disabled:opacity-60"
         >
           Buy Now
         </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { MdClose, MdExpandMore, MdFavoriteBorder, MdLocalShipping, MdMenu, MdOutlineShoppingBag, MdPersonOutline, MdSearch } from "react-icons/md";
+import { MdClose, MdFavoriteBorder, MdLocalShipping, MdMenu, MdOutlineShoppingBag, MdPersonOutline, MdSearch } from "react-icons/md";
 
 
 import { useEffect, useRef, useState } from "react";
@@ -530,7 +530,6 @@ export function MainNavbar() {
                       )}
                       <span>{menu.label}</span>
                     </div>
-                    <MdExpandMore aria-hidden="true" className="inline-block shrink-0 align-middle text-[1.3rem] text-[#9c4049]/70" />
                   </Link>
 
                   {menu.columns.length > 0 ? (
