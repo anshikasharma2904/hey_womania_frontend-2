@@ -524,6 +524,25 @@ export default async function Home() {
               </div>
             ))}
           </div>
+
+          <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-[1.5rem] border border-[#e8dfd5] bg-white px-6 py-5 text-center shadow-[0_12px_28px_rgba(95,93,62,0.05)] sm:flex-row sm:text-left">
+            <div>
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#9c4049]/80">
+                Trusted Everywhere
+              </p>
+              <p className="mt-1 text-base font-bold text-[#111111] sm:text-lg">
+                We are also available on Amazon &amp; Flipkart
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <span className="inline-flex items-center rounded-full border border-[#f5d08a] bg-[#fff8e6] px-5 py-2 text-sm font-extrabold tracking-wide text-[#232f3e]">
+                amazon
+              </span>
+              <span className="inline-flex items-center rounded-full border border-[#bdd9ff] bg-[#eef5ff] px-5 py-2 text-sm font-extrabold tracking-wide text-[#2874f0]">
+                Flipkart
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 

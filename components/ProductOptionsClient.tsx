@@ -337,7 +337,7 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
       const separator = url.includes("?") ? "&" : "?";
       url = `${url}${separator}ref=${customerReferralCode}&type=customer`;
     }
-    
+
     if (navigator.share) {
       navigator.share({
         title: product.name,
@@ -507,11 +507,10 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
                   key={color.name}
                   type="button"
                   onClick={() => handleColorChange(color.name)}
-                  className={`group relative flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 ${
-                    isSelected
-                      ? "border-[#111111] bg-[#111111] text-white shadow-md ring-2 ring-[#ece6df]"
-                      : "border-[#e0d8ce] bg-white text-[#4a4238] hover:border-[#b8aea2] hover:bg-[#faf7f2]"
-                  } ${!isAvailable ? "opacity-60" : ""}`}
+                  className={`group relative flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 ${isSelected
+                    ? "border-[#111111] bg-[#111111] text-white shadow-md ring-2 ring-[#ece6df]"
+                    : "border-[#e0d8ce] bg-white text-[#4a4238] hover:border-[#b8aea2] hover:bg-[#faf7f2]"
+                    } ${!isAvailable ? "opacity-60" : ""}`}
                   aria-label={`Select color ${color.name} ${!isAvailable ? "(Out of stock)" : ""}`}
                 >
                   <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-black/10 shadow-inner">
@@ -559,12 +558,12 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
               // Check if this size is available in another color
               const otherColorForSize = !isAvailable
                 ? variants.find(
-                    (v) =>
-                      v.size?.toUpperCase().trim() === size.toUpperCase().trim() &&
-                      (v.availableStock ?? 0) > 0 &&
-                      v.color &&
-                      v.color.toLowerCase().trim() !== selectedColor.toLowerCase().trim()
-                  )?.color
+                  (v) =>
+                    v.size?.toUpperCase().trim() === size.toUpperCase().trim() &&
+                    (v.availableStock ?? 0) > 0 &&
+                    v.color &&
+                    v.color.toLowerCase().trim() !== selectedColor.toLowerCase().trim()
+                )?.color
                 : null;
 
               return (
@@ -572,19 +571,18 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
                   key={size}
                   type="button"
                   onClick={() => handleSizeClick(size)}
-                  className={`group relative overflow-hidden rounded-full px-5 py-2.5 text-xs font-semibold transition-all duration-200 ${
-                    isSelected
-                      ? "bg-[#111111] text-white shadow-md"
-                      : isAvailable
+                  className={`group relative overflow-hidden rounded-full px-5 py-2.5 text-xs font-semibold transition-all duration-200 ${isSelected
+                    ? "bg-[#111111] text-white shadow-md"
+                    : isAvailable
                       ? "border border-[#ddd5cc] bg-white text-[#6d655d] hover:border-[#111111] hover:bg-[#f4efe8]"
                       : "border border-[#e8e2da] bg-[#fbf9f6] text-[#b5ada5] hover:border-[#cfc7be]"
-                  } ${!isAvailable ? "opacity-75" : ""}`}
+                    } ${!isAvailable ? "opacity-75" : ""}`}
                   title={
                     otherColorForSize
                       ? `Click to switch to ${otherColorForSize} (Size ${size})`
                       : !isAvailable
-                      ? `Out of stock for ${selectedColor}`
-                      : `Size ${size}`
+                        ? `Out of stock for ${selectedColor}`
+                        : `Size ${size}`
                   }
                 >
                   <span className={!isAvailable ? "opacity-60" : ""}>{formatItemSize(size, product.categoryTitle || product.name)}</span>
@@ -650,9 +648,8 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
           type="button"
           onClick={handleIncrement}
           disabled={isOutOfStock}
-          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#ddd5cc] bg-white text-[#111111] transition hover:bg-[#f4efe8] active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 ${
-            currentQuantity >= availableStock && !isOutOfStock ? "opacity-50" : ""
-          }`}
+          className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#ddd5cc] bg-white text-[#111111] transition hover:bg-[#f4efe8] active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 ${currentQuantity >= availableStock && !isOutOfStock ? "opacity-50" : ""
+            }`}
           aria-label="Increase quantity"
         >
           <FaPlus className="text-xs" />
@@ -670,7 +667,7 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[#ddd5cc] bg-white px-6 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-[#111111] transition hover:bg-[#f4efe8] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-[#ddd5cc] bg-white px-5 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#111111] transition hover:bg-[#f4efe8] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:px-6 sm:py-4"
         >
           <FaShoppingBag className="text-sm" />
           {isOutOfStock ? "Out of Stock" : "Add to Cart"}
@@ -679,7 +676,7 @@ export function ProductOptionsClient({ product, onColorChange, customerReferralC
           type="button"
           onClick={handleBuyNow}
           disabled={isOutOfStock}
-          className="rounded-full bg-[#111111] px-6 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#888888] disabled:opacity-60"
+          className="flex-1 rounded-full bg-[#111111] px-8 py-4 text-sm font-semibold uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#888888] disabled:opacity-60"
         >
           Buy Now
         </button>
