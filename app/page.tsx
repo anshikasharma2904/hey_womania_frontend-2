@@ -426,6 +426,33 @@ export default async function Home() {
             <span className="normal-case font-normal pr-2" style={{ fontFamily: 'var(--font-cursive), cursive', fontSize: '0.8em', verticalAlign: 'middle' }}>Every Day</span>
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#9c4049] to-[#5f5d3e] pr-2 normal-case font-normal" style={{ fontFamily: 'var(--font-cursive), cursive', fontSize: '0.8em', verticalAlign: 'middle', paddingLeft: '0.2em' }}>A Fashion Day</span>
           </h2>
+
+          {/* Also Available On: Amazon, Flipkart & Myntra */}
+          <div className="mt-5 w-full max-w-4xl rounded-full border border-[#eadfd5] bg-gradient-to-r from-[#fffaf4] via-white to-[#fff4f6] px-4 py-2.5 shadow-[0_10px_28px_rgba(156,64,73,0.07)] sm:px-6 sm:py-3">
+            <div className="flex flex-col items-center justify-between gap-2.5 sm:flex-row">
+              <div className="flex items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#9c4049] opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#9c4049]" />
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#5f5d3e] sm:text-xs">
+                  Also Available On
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f5d08a] bg-[#fff8e6] px-4 py-1.5 text-xs font-extrabold tracking-wide text-[#232f3e] shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:text-sm">
+                  <span className="text-[#ff9900]">●</span> amazon
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bdd9ff] bg-[#eef5ff] px-4 py-1.5 text-xs font-extrabold tracking-wide text-[#2874f0] shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:text-sm">
+                  <span className="text-[#f7c948]">●</span> Flipkart
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f8bbd0] bg-[#fff0f5] px-4 py-1.5 text-xs font-extrabold tracking-wide text-[#e72744] shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:text-sm">
+                  <span className="text-[#ff3f6c]">●</span> Myntra
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -523,25 +550,6 @@ export default async function Home() {
                 </p>
               </div>
             ))}
-          </div>
-
-          <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-[1.5rem] border border-[#e8dfd5] bg-white px-6 py-5 text-center shadow-[0_12px_28px_rgba(95,93,62,0.05)] sm:flex-row sm:text-left">
-            <div>
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#9c4049]/80">
-                Trusted Everywhere
-              </p>
-              <p className="mt-1 text-base font-bold text-[#111111] sm:text-lg">
-                We are also available on Amazon &amp; Flipkart
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <span className="inline-flex items-center rounded-full border border-[#f5d08a] bg-[#fff8e6] px-5 py-2 text-sm font-extrabold tracking-wide text-[#232f3e]">
-                amazon
-              </span>
-              <span className="inline-flex items-center rounded-full border border-[#bdd9ff] bg-[#eef5ff] px-5 py-2 text-sm font-extrabold tracking-wide text-[#2874f0]">
-                Flipkart
-              </span>
-            </div>
           </div>
         </div>
       </section>

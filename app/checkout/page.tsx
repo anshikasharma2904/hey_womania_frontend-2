@@ -6,6 +6,7 @@ import ImageWithFallback from "@/components/ImageWithFallback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StoreFooter } from "@/components/StoreFooter";
+import { CheckoutCategorySuggestions } from "@/components/CheckoutCategorySuggestions";
 import { OrderConfirmationModal } from "@/components/OrderConfirmationModal";
 import { trackMetaEvent } from "@/lib/metaTracking";
 
@@ -1803,6 +1804,11 @@ export default function CheckoutPage() {
             </form>
           </div>
         </section>
+
+        <CheckoutCategorySuggestions
+          excludeIds={cartItems.map((i) => i.productId || "").filter(Boolean)}
+        />
+
         <StoreFooter />
       </main>
 
