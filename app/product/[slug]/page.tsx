@@ -7,6 +7,7 @@ import { StoreFooter } from "@/components/StoreFooter";
 import { ProductDetailInteractive } from "@/components/ProductDetailInteractive";
 import { ProductReviewsAndFaqTabs } from "@/components/ProductReviewsAndFaqTabs";
 import { RelatedProductCard } from "@/components/RelatedProductCard";
+import { ProductExploreMoreOnScroll } from "@/components/ProductExploreMoreOnScroll";
 import { formatCoOrd, isSizeValue } from "@/lib/format-utils";
 import {
   catalogProducts,
@@ -242,6 +243,9 @@ export default async function ProductDetailPage({
             <RelatedProducts product={product} apiUrl={apiUrl} />
           </Suspense>
         </section>
+
+        {/* On-scroll 24 Products Section below You Might Also Like */}
+        <ProductExploreMoreOnScroll excludeSlug={product.slug} />
       </section>
 
       <StoreFooter />
