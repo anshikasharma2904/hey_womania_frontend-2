@@ -44,19 +44,26 @@ export function ProductExploreMoreOnScroll({ excludeSlug }: { excludeSlug: strin
     setLoading(true);
 
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-    fetch(`${apiUrl}/api/products?limit=30`)
+    fetch(`${apiUrl}/api/products?limit=120`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
         const rawList = data.data ? data.data : Array.isArray(data) ? data : [];
-        const mapped: ExploreProductItem[] = rawList
-          .filter(
-            (p: any) =>
-              p &&
-              p.slug !== excludeSlug &&
-              p.title !== "U.S polo" &&
-              p.title !== "T shirt - pcs / Default"
-          )
+        const filtered = rawList.filter(
+          (p: any) =>
+            p &&
+            p.slug !== excludeSlug &&
+            p.title !== "U.S polo" &&
+            p.title !== "T shirt - pcs / Default"
+        );
+
+        // Fisher-Yates shuffle so random products appear on each visit
+        for (let i = filtered.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+        }
+
+        const mapped: ExploreProductItem[] = filtered
           .slice(0, 24)
           .map((p: any) => {
             const gallery = (p.images || [])
