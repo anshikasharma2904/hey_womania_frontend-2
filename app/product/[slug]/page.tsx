@@ -7,6 +7,7 @@ import { StoreFooter } from "@/components/StoreFooter";
 import { ProductDetailInteractive } from "@/components/ProductDetailInteractive";
 import { ProductReviewsAndFaqTabs } from "@/components/ProductReviewsAndFaqTabs";
 import { RelatedProductCard } from "@/components/RelatedProductCard";
+import { RelatedProductsCarousel } from "@/components/RelatedProductsCarousel";
 import { ProductExploreMoreOnScroll } from "@/components/ProductExploreMoreOnScroll";
 import { formatCoOrd, isSizeValue } from "@/lib/format-utils";
 import {
@@ -263,7 +264,7 @@ async function RelatedProducts({ product, apiUrl }: {
   try {
     const relatedCategory = encodeURIComponent((product as any).relatedCategory || product.categoryTitle || "all");
     const res = await fetch(
-      `${apiUrl}/api/products/related?category=${relatedCategory}&excludeSlug=${encodeURIComponent(product.slug)}&limit=4`,
+      `${apiUrl}/api/products/related?category=${relatedCategory}&excludeSlug=${encodeURIComponent(product.slug)}&limit=16`,
       {
         next: { revalidate: 60, tags: ["products"] }
       }
@@ -294,17 +295,18 @@ async function RelatedProducts({ product, apiUrl }: {
       }
     }
 
-    // If still empty (e.g. API returned 0), fetch any 4 active real products from DB
-    if (relatedProducts.length === 0) {
-      const fallbackRes = await fetch(`${apiUrl}/api/products?limit=8`, {
+    // If still empty or fewer than 16, fetch active real products from DB
+    if (relatedProducts.length < 16) {
+      const fallbackRes = await fetch(`${apiUrl}/api/products?limit=24`, {
         next: { revalidate: 60, tags: ["products"] }
       });
       if (fallbackRes.ok) {
         const fallbackData = await fallbackRes.json();
         const items = fallbackData.data ? fallbackData.data : Array.isArray(fallbackData) ? fallbackData : [];
-        relatedProducts = items
-          .filter((p: any) => p.slug !== product.slug)
-          .slice(0, 4)
+        const existingSlugs = new Set(relatedProducts.map((r) => r.slug));
+        const extra = items
+          .filter((p: any) => p.slug !== product.slug && !existingSlugs.has(p.slug))
+          .slice(0, 16 - relatedProducts.length)
           .map((p: any) => {
             const gallery = (p.images || [])
               .filter(Boolean)
@@ -319,22 +321,12 @@ async function RelatedProducts({ product, apiUrl }: {
               gallery: gallery
             };
           });
+        relatedProducts = [...relatedProducts, ...extra];
       }
     }
   } catch (err) {
     console.error("Failed to fetch related products:", err);
   }
 
-  return (
-    <div className="rounded-[1.8rem] border border-[#ece6df] bg-white p-5 shadow-[0_14px_36px_rgba(95,93,62,0.06)] md:p-8">
-      <h2 className="text-[1.35rem] font-black uppercase tracking-[-0.04em] text-[#111111]">
-        You Might Also Like
-      </h2>
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-        {relatedProducts.map((item) => (
-          <RelatedProductCard key={item.slug} item={item} />
-        ))}
-      </div>
-    </div>
-  );
+  return <RelatedProductsCarousel items={relatedProducts} />;
 }

@@ -178,6 +178,12 @@ app.use(cookieParser());
 // Database connection
 async function bootstrap() {
   await connectDB();
+  try {
+    const { User } = await import("./models/User");
+    await User.collection.dropIndex("email_1").catch(() => {});
+  } catch {
+    // Ignore if index does not exist
+  }
   startZohoAutoSync();
 
   // Schedule automated closing on the 10th of every month at 12:00 AM

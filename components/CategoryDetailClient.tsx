@@ -92,12 +92,9 @@ export function CategoryDetailClient({
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [priceLimit, setPriceLimit] = useState<number>(15000);
   const [localSearch, setLocalSearch] = useState("");
-  const isAllCategory = slug === "all";
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [visibleCount, setVisibleCount] = useState<number>(12);
   const [isMobileScreen, setIsMobileScreen] = useState<boolean>(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const ITEMS_PER_PAGE = 12;
 
   // Determine initial screen size and adjust initial visibleCount
   useEffect(() => {
@@ -105,25 +102,19 @@ export function CategoryDetailClient({
       const checkMobile = () => {
         const mobile = window.innerWidth < 768;
         setIsMobileScreen(mobile);
-        if (isAllCategory) {
-          setVisibleCount((prev) => (prev === 12 && mobile ? 6 : prev));
-        }
+        setVisibleCount((prev) => (prev === 12 && mobile ? 6 : prev));
       };
       checkMobile();
       window.addEventListener("resize", checkMobile);
       return () => window.removeEventListener("resize", checkMobile);
     }
-  }, [isAllCategory]);
+  }, []);
 
-  // Reset visibleCount and currentPage when filters or search change
+  // Reset visibleCount when filters or search change
   useEffect(() => {
-    if (isAllCategory) {
-      const isMob = typeof window !== "undefined" && window.innerWidth < 768;
-      setVisibleCount(isMob ? 6 : 12);
-    } else {
-      setCurrentPage(1);
-    }
-  }, [isAllCategory, selectedCategories, selectedSubcategories, selectedSizes, priceLimit, localSearch]);
+    const isMob = typeof window !== "undefined" && window.innerWidth < 768;
+    setVisibleCount(isMob ? 6 : 12);
+  }, [slug, selectedCategories, selectedSubcategories, selectedSizes, priceLimit, localSearch]);
 
   const availableCategories = useMemo(() => {
     const collected = new Set<string>();
@@ -195,12 +186,10 @@ export function CategoryDetailClient({
     setSelected: React.Dispatch<React.SetStateAction<string[]>>
   ) => {
     setSelected((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
-    setCurrentPage(1);
   };
 
   const toggleSize = (size: string) => {
     toggleSelection(size, selectedSizes, setSelectedSizes);
-    setCurrentPage(1);
   };
 
   const filteredProducts = useMemo(() => {
@@ -268,9 +257,8 @@ export function CategoryDetailClient({
     });
   }, [filteredProducts.length, isMobileScreen]);
 
-  // IntersectionObserver for infinite scrolling on /category/all
+  // IntersectionObserver for infinite scrolling across all category pages
   useEffect(() => {
-    if (!isAllCategory) return;
     const target = loadMoreRef.current;
     if (!target) return;
 
@@ -285,35 +273,17 @@ export function CategoryDetailClient({
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [isAllCategory, loadNextBatch, visibleCount]);
+  }, [loadNextBatch, visibleCount]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const paginatedProducts = useMemo(() => {
-    if (isAllCategory) {
-      return filteredProducts.slice(0, visibleCount);
-    }
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, currentPage, ITEMS_PER_PAGE, isAllCategory, visibleCount]);
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-      const gridEl = document.getElementById("product-grid-top");
-      if (gridEl) {
-        gridEl.scrollIntoView({ behavior: "smooth" });
-      } else {
-        window.scrollTo({ top: 300, behavior: "smooth" });
-      }
-    }
-  };
+    return filteredProducts.slice(0, visibleCount);
+  }, [filteredProducts, visibleCount]);
 
   const clearFilters = () => {
     setSelectedCategories([]);
     setSelectedSubcategories([]);
     setSelectedSizes([]);
     setPriceLimit(15000);
-    setCurrentPage(1);
   };
 
   const activeResultsLabel = useMemo(() => {
@@ -691,7 +661,7 @@ export function CategoryDetailClient({
             <p className="text-xs sm:text-sm text-[#6d655d]">
               Showing{" "}
               <span className="font-semibold text-[#111111]">
-                {isAllCategory ? Math.min(visibleCount, filteredProducts.length) : filteredProducts.length}
+                {Math.min(visibleCount, filteredProducts.length)}
               </span>{" "}
               of <span className="font-semibold text-[#111111]">{category.products.length}</span> items in{" "}
               <span className="font-semibold text-[#111111]">
@@ -821,93 +791,19 @@ export function CategoryDetailClient({
                 ))}
               </div>
 
-            {/* Infinite Scroll trigger element & loader for /category/all */}
-            {isAllCategory ? (
-              <div ref={loadMoreRef} className="py-8 flex flex-col items-center justify-center">
-                {visibleCount < filteredProducts.length ? (
-                  <div className="flex items-center gap-2.5 text-xs text-[#7b6d64] font-medium py-3 px-4 rounded-full bg-[#f4efe8]/70 border border-[#e8ded3]">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#9c4049] border-t-transparent" />
-                    <span>Loading more styles... ({visibleCount} of {filteredProducts.length})</span>
-                  </div>
-                ) : filteredProducts.length > 0 ? (
-                  <p className="text-xs text-[#a09489] pt-2">
-                    You have viewed all {filteredProducts.length} styles
-                  </p>
-                ) : null}
-              </div>
-            ) : totalPages > 1 ? (
-              /* Regular Pagination Controls for subcategory pages */
-              <div className="mt-12 flex flex-col items-center justify-center gap-4 border-t border-[#ece6df] pt-8 sm:flex-row sm:justify-between">
-                <p className="text-xs text-[#7b6d64]">
-                  Showing <span className="font-bold text-[#111111]">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span>–
-                  <span className="font-bold text-[#111111]">{Math.min(currentPage * ITEMS_PER_PAGE, filteredProducts.length)}</span> of{" "}
-                  <span className="font-bold text-[#111111]">{filteredProducts.length}</span> items
-                </p>
-
-                <div className="flex flex-wrap justify-center items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ddd5cc] bg-white text-base font-bold text-[#111111] shadow-sm transition hover:bg-[#f4efe8] disabled:opacity-40 disabled:hover:bg-white"
-                  >
-                    ‹
-                  </button>
-
-                  {(() => {
-                    const items: (number | string)[] = [];
-                    const window = 1; // Number of pages to show around current page
-                    
-                    for (let i = 1; i <= totalPages; i++) {
-                      if (
-                        i === 1 || 
-                        i === totalPages ||
-                        (i >= currentPage - window && i <= currentPage + window)
-                      ) {
-                        items.push(i);
-                      } else if (items[items.length - 1] !== "...") {
-                        items.push("...");
-                      }
-                    }
-                    
-                    return items.map((item, idx) => {
-                      if (item === "...") {
-                        return (
-                          <span key={`ellipsis-${idx}`} className="flex h-9 w-9 items-center justify-center text-[#7b6d64]">
-                            ...
-                          </span>
-                        );
-                      }
-                      const pageNum = item as number;
-                      const isActive = pageNum === currentPage;
-                      return (
-                        <button
-                          key={`page-${pageNum}`}
-                          type="button"
-                          onClick={() => handlePageChange(pageNum)}
-                          className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition ${
-                            isActive
-                              ? "bg-[#9c4049] text-white shadow-md"
-                              : "border border-[#ddd5cc] bg-white text-[#48473d] hover:bg-[#f4efe8]"
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    });
-                  })()}
-
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ddd5cc] bg-white text-base font-bold text-[#111111] shadow-sm transition hover:bg-[#f4efe8] disabled:opacity-40 disabled:hover:bg-white"
-                  >
-                    ›
-                  </button>
+            {/* Infinite Scroll trigger element & loader across all category pages */}
+            <div ref={loadMoreRef} className="py-8 flex flex-col items-center justify-center">
+              {visibleCount < filteredProducts.length ? (
+                <div className="flex items-center gap-2.5 text-xs text-[#7b6d64] font-medium py-3 px-4 rounded-full bg-[#f4efe8]/70 border border-[#e8ded3]">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#9c4049] border-t-transparent" />
+                  <span>Loading more styles... ({visibleCount} of {filteredProducts.length})</span>
                 </div>
-              </div>
-            ) : null}
+              ) : filteredProducts.length > 0 ? (
+                <p className="text-xs text-[#a09489] pt-2">
+                  You have viewed all {filteredProducts.length} styles
+                </p>
+              ) : null}
+            </div>
           </div>
         )}
       </div>

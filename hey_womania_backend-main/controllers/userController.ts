@@ -348,9 +348,16 @@ export async function findOrCreateUserFromShipping(address: any, session?: any) 
 
   if (!normalizedPhone || normalizedPhone.length < 10) return null;
 
-  let user = await User.findOne({
-    $or: [{ phone: normalizedPhone }, { phone: `+91${normalizedPhone}` }, { phone: address.phone }]
-  }).session(session || null);
+  const phoneQuery = {
+    $or: [
+      { phone: normalizedPhone },
+      { phone: `+91${normalizedPhone}` },
+      { phone: `91${normalizedPhone}` },
+      { phone: address.phone }
+    ]
+  };
+
+  let user = await User.findOne(phoneQuery).session(session || null);
 
   const fullName = String(address.fullName || address.name || "").trim();
   const nameParts = fullName.split(" ");
@@ -380,12 +387,14 @@ export async function findOrCreateUserFromShipping(address: any, session?: any) 
     const prefix = firstName.replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase() || "HEY";
     const referralCode = `${prefix}${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
+    const cleanEmail = address.email ? String(address.email).toLowerCase().trim() : "";
+
     user = new User({
       id: crypto.randomUUID(),
       firstName,
       lastName,
       name: fullName || `${firstName} ${lastName}`.trim(),
-      email: address.email ? String(address.email).toLowerCase().trim() : undefined,
+      ...(cleanEmail ? { email: cleanEmail } : {}),
       phone: normalizedPhone,
       passwordHash,
       plainPassword: defaultPassword,
@@ -419,7 +428,23 @@ export async function findOrCreateUserFromShipping(address: any, session?: any) 
       await defaultUpline.save({ session: session || undefined });
     }
 
-    await user.save({ session: session || undefined });
+    try {
+      await user.save({ session: session || undefined });
+    } catch (saveErr: any) {
+      if (saveErr?.code === 11000) {
+        // Recover from concurrent double-submit or legacy index collision
+        if (String(saveErr?.message || "").includes("email_1")) {
+          await User.collection.dropIndex("email_1").catch(() => {});
+          await user.save({ session: session || undefined });
+        } else {
+          const existing = await User.findOne(phoneQuery).session(session || null);
+          if (existing) return existing;
+          throw saveErr;
+        }
+      } else {
+        throw saveErr;
+      }
+    }
   } else {
     if (!user.addresses) {
       (user as any).addresses = [];

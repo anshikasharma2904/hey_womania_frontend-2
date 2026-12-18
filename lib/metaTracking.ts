@@ -33,19 +33,14 @@ export const trackMetaEvent = async (eventName: string, eventData: any, customEv
         }
       };
 
-      // Use keepalive / sendBeacon if supported, or fetch
-      if (typeof navigator !== "undefined" && navigator.sendBeacon) {
-        const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-        navigator.sendBeacon(`${baseUrl}/api/analytics/event`, blob);
-      } else {
-        fetch(`${baseUrl}/api/analytics/event`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          keepalive: true,
-          body: JSON.stringify(payload)
-        }).catch(() => {});
-      }
+      // Use fetch with keepalive: true so cross-origin CORS + cookies work reliably even on Buy Now navigation
+      fetch(`${baseUrl}/api/analytics/event`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        keepalive: true,
+        body: JSON.stringify(payload)
+      }).catch(() => {});
     } catch (err) {
       console.error("Failed to forward AddToCart to admin analytics:", err);
     }
